@@ -87,9 +87,12 @@
   .sys { display: grid; gap: 16px; }
   .sys + .sys { margin-top: 32px; }
   .needs { margin-top: 48px; }
+  .cmd .btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .sys h3 { font: 500 var(--t-lead)/1.4 var(--font-text); letter-spacing: 0; }
   #steps .scene--dark p { color: #f7f9f8; }
   @media (max-width: 639px) {
     main > .section > .wrap > .fill { flex: none; }
+    main > #dictionary { min-height: 0; }
     .grid.fill > .frame--fill { flex: none; height: 260px; }
     .key { width: 80px; height: 80px; padding: 10px; font-size: 13px; }
     .scene { padding: 24px 16px; }
@@ -194,8 +197,8 @@
   <section class="section" id="dictionary" aria-labelledby="dictionary-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <div class="span-4 stack-4"><h2 id="dictionary-h">A dictionary for names and jargon</h2><p>Add a name once and tazyy corrects anything that sounds the same, so “Jithub” becomes GitHub.</p><p>When it keeps mishearing a word, add what it writes instead. You can also click a wrong word in your last dictation to correct it.</p></div>
-        <img class="window span-7 start-6" src="dictionary.png" width="1600" height="1120" alt="The Dictionary page in tazyy with four words, two of them with the spellings they replace">
+        <div class="span-5 stack-4"><h2 id="dictionary-h">A dictionary for names and jargon</h2><p>Add a name once and tazyy corrects anything that sounds the same, so “Jithub” becomes GitHub.</p><p>When it keeps mishearing a word, add what it writes instead. You can also click a wrong word in your last dictation to correct it.</p></div>
+        <img class="window span-6 start-7" src="dictionary.png" width="1600" height="1120" alt="The Dictionary page in tazyy with four words, two of them with the spellings they replace">
       </div>
     </div>
   </section>
