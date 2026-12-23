@@ -6,7 +6,7 @@ use std::time::Duration;
 use anyhow::{Context, Result};
 use arboard::Clipboard;
 
-use super::Key;
+use super::{Key, Notch};
 
 /// Follows one key being held on its own. Any other key pressed meanwhile makes it a shortcut.
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -29,6 +29,10 @@ impl Hold {
         *self = next;
         event
     }
+}
+
+pub fn notch() -> Notch {
+    Notch { width: 0.0, height: 32.0 }
 }
 
 // Linux serves the clipboard from this process, so it has to stay open.

@@ -5,6 +5,13 @@ pub enum Key {
     Cancelled,
 }
 
+/// The gap a notch leaves in the menu bar, or just the bar's height without one. In points.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Notch {
+    pub width: f64,
+    pub height: f64,
+}
+
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]

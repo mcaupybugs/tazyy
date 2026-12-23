@@ -24,7 +24,7 @@ One Rust and Tauri app. Everything runs on your own computer.
    Safety check          src/cleanup.rs     changed too much? use the text from before the model
                          │
                          ▼
-   Finishing touches     src/engine.rs      your dictionary, no last full stop in chat apps
+   Finishing touches     src/dictionary.rs  your words, then no last full stop in chat apps
                          │
                          ▼
    Paste                 src/platform/      clipboard + paste keys, then the old clipboard returns
@@ -67,6 +67,8 @@ The cleanup instructions are processed once at load and reused for every sentenc
 
 ## Details
 
+- The voice icon is a transparent, click-through window at the top of the screen. macOS reports the notch's size, and the icon widens around it. Other screens get a small tab.
+- The dictionary is `dictionary.txt`: one word per line, or `word = misheard, misheard`. Words under five letters only match exactly, because "Cal" sounds like "call".
 - Clips under 0.3 s, or silent, are ignored.
 - Pressing another key while holding the hotkey cancels the dictation, so shortcuts still work.
 - Model downloads resume after an interruption and are checked by SHA-256.

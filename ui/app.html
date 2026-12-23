@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>tazyy</title>
+<style>
+  :root { --ink: #0d3338; --teal: #06525c; --soft: #4c6f74; --line: #dfe7e5; --side: #f1f5f4; --edge: #cfdad8; --bad: #a8321f; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; grid-template-columns: 196px 1fr; font: 14px/1.5 -apple-system, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #fff; cursor: default; user-select: none; -webkit-user-select: none; }
+  h1, h2, p, ul { margin: 0; padding: 0; }
+  h1 { font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -.022em; }
+  h2 { font-size: 14px; font-weight: 600; }
+  h1 + p { margin-top: 8px; max-width: 54ch; color: var(--soft); }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  aside { display: flex; flex-direction: column; padding: 22px 12px 18px; background: var(--side); }
+  .mac aside { padding-top: 46px; }
+  #bar { display: none; }
+  .mac #bar { display: block; position: fixed; top: 0; left: 0; right: 0; height: 34px; }
+  .logo { display: flex; align-items: center; gap: 9px; padding: 0 10px 22px; font-size: 19px; font-weight: 600; letter-spacing: -.03em; color: var(--teal); }
+  .logo svg { width: 20px; fill: currentColor; }
+  nav { display: grid; gap: 2px; }
+  nav button { padding: 7px 10px; border: 0; border-radius: 7px; background: none; text-align: left; }
+  nav button:hover { background: #e6edeb; }
+  nav button[aria-current] { background: #fff; font-weight: 600; box-shadow: 0 1px 2px rgb(6 82 92 / .12); }
+  #state { margin-top: auto; padding: 0 10px; font-size: 13px; color: var(--soft); }
+
+  main { overflow: auto; padding: 38px 40px 32px; }
+  section[hidden], li[hidden], [hidden] { display: none !important; }
+  #dictate { height: 100%; display: flex; flex-direction: column; }
+  .lead { display: flex; align-items: center; gap: 22px; margin-bottom: 26px; }
+  .key { flex: none; display: flex; flex-direction: column; justify-content: space-between; width: 78px; height: 78px; padding: 9px 11px; border: 1px solid var(--edge); border-bottom-width: 4px; border-radius: 11px; font-size: 13px; }
+  .key b { font-size: 21px; font-weight: 400; line-height: 1; text-align: right; }
+
+  textarea { flex: 1; min-height: 120px; width: 100%; padding: 18px 20px; resize: none; border: 1px solid var(--line); border-radius: 10px; font-size: 18px; line-height: 1.5; letter-spacing: -.01em; user-select: text; -webkit-user-select: text; }
+  textarea::placeholder { color: #5f7d81; }
+  textarea:focus { outline: 2px solid var(--teal); outline-offset: -1px; }
+  #last { padding-top: 20px; }
+  #last > div { display: flex; gap: 10px; align-items: baseline; }
+  #last span { flex: 1; font-size: 13px; color: var(--soft); }
+  #last p { max-height: 78px; overflow: auto; margin-top: 4px; padding: 0 3px; font-size: 15px; }
+  .word { margin: 0 -3px; padding: 1px 3px; border: 0; border-radius: 4px; background: none; }
+  .word:hover { background: #dcebe8; }
+  .text { padding: 2px 0; border: 0; background: none; color: var(--teal); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #a9c6c3; }
+  .text:hover { text-decoration-color: currentColor; }
+
+  .rows { list-style: none; margin-top: 24px; }
+  .rows li { display: grid; grid-template-columns: 1fr auto; gap: 0 20px; align-items: center; padding: 15px 0; border-bottom: 1px solid var(--line); }
+  .rows li:first-child { border-top: 1px solid var(--line); }
+  .rows p { grid-column: 1; font-size: 13px; color: var(--soft); }
+  .rows .do { grid-column: 2; grid-row: 1 / span 2; }
+  .main { padding: 7px 16px; border: 1px solid var(--teal); border-radius: 7px; background: var(--teal); color: #fff; font-weight: 500; }
+  .main:hover { background: #0a6470; }
+  .plain { padding: 7px 16px; border: 1px solid var(--edge); border-radius: 7px; background: #fff; font-weight: 500; }
+  .plain:hover { background: var(--side); }
+  progress { grid-column: 1 / -1; appearance: none; -webkit-appearance: none; width: 100%; height: 5px; margin-top: 10px; border: 0; border-radius: 3px; overflow: hidden; background: var(--line); }
+  progress::-webkit-progress-bar { background: var(--line); }
+  progress::-webkit-progress-value { background: var(--teal); }
+  .error { color: var(--bad) !important; }
+
+  form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; margin-top: 24px; }
+  label { display: grid; gap: 6px; font-size: 13px; font-weight: 500; }
+  input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 7px; font-size: 14px; font-weight: 400; user-select: text; -webkit-user-select: text; }
+  input:focus { outline: 2px solid var(--teal); outline-offset: -1px; }
+  form .main { height: 36px; }
+  #trouble:empty { display: none; }
+  #empty { margin-top: 28px; max-width: 54ch; color: var(--soft); }
+</style>
+<div id="bar"></div>
+<aside>
+  <div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="9" width="3" height="6" rx="1.5"/><rect x="5.8" y="6" width="3" height="12" rx="1.5"/><rect x="10.5" y="2.5" width="3" height="19" rx="1.5"/><rect x="15.3" y="6" width="3" height="12" rx="1.5"/><rect x="20" y="9" width="3" height="6" rx="1.5"/></svg>tazyy</div>
+  <nav aria-label="Main">
+    <button data-to="dictate" aria-current="page">Dictate</button>
+    <button data-to="words">Dictionary</button>
+    <button data-to="setup">Setup</button>
+  </nav>
+  <p id="state" role="status"></p>
+</aside>
+<main>
+  <section id="dictate">
+    <div class="lead">
+      <div class="key" aria-hidden="true"><b id="symbol"></b><span id="keyname"></span></div>
+      <div><h1>Hold <span class="hotkey"></span> and talk</h1><p id="sub"></p></div>
+    </div>
+    <textarea id="try" aria-label="Try dictating here" spellcheck="false"></textarea>
+    <div id="last" hidden>
+      <div><h2>Last dictation</h2><span>Click a word to correct its spelling</span><button class="text" id="copy">Copy</button></div>
+      <p></p>
+    </div>
+  </section>
+
+  <section id="words" hidden>
+    <h1>Dictionary</h1>
+    <p>Add names and words tazyy should spell your way. If it keeps mishearing one, add what it writes instead.</p>
+    <form autocomplete="off">
+      <label>Word<input id="word" required maxlength="60" spellcheck="false"></label>
+      <label>tazyy writes (optional)<input id="heard" maxlength="120" spellcheck="false"></label>
+      <button class="main">Add word</button>
+    </form>
+    <p id="trouble" class="error" role="alert"></p>
+    <p id="empty" hidden>No words yet. Good ones to start with are your own name, the people you write to, and the products you work on.</p>
+    <ul class="rows" id="list"></ul>
+  </section>
+
+  <section id="setup" hidden>
+    <h1>Setup</h1>
+    <p>Everything runs on this computer. Your voice never leaves it.</p>
+    <ul class="rows">
+      <li id="speech"><h2>Speech model</h2><p></p><div class="do"></div></li>
+      <li id="cleanup"><h2>Cleanup model (optional)</h2><p></p><div class="do"></div></li>
+      <li id="access"><h2>Accessibility</h2><p>Lets tazyy notice the Option key and paste text.</p><div class="do"></div></li>
+    </ul>
+  </section>
+</main>
+<script>
+  const { invoke } = window.__TAURI__.core;
+  const $ = id => document.getElementById(id);
+  const size = bytes => bytes >= 1e9 ? (bytes / 1e9).toFixed(1) + " GB" : Math.round(bytes / 1e6) + " MB";
+  const about = {
+    speech: "NVIDIA Parakeet. Turns your voice into text.",
+    cleanup: "Qwen 2B. Removes “um”s and follows your corrections. Uses more memory.",
+  };
+  if (navigator.userAgent.includes("Mac")) document.documentElement.classList.add("mac");
+  $("bar").onmousedown = () => invoke("drag");
+  const drawn = {};
+  let entries = [], first = true;
+
+  function make(tag, text, className, action) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    element.className = className ?? "";
+    if (action) { element.type = "button"; element.onclick = action; }
+    return element;
+  }
+  function changed(id, key) { const is = drawn[id] !== key; drawn[id] = key; return is; }
+
+  function go(to) {
+    for (const section of document.querySelectorAll("section")) section.hidden = section.id !== to;
+    for (const button of document.querySelectorAll("nav button")) {
+      if (button.dataset.to === to) button.setAttribute("aria-current", "page");
+      else button.removeAttribute("aria-current");
+    }
+    if (to === "dictate") $("try").focus();
+    if (to === "words") $("word").focus();
+  }
+  document.querySelectorAll("nav button").forEach(button => button.onclick = () => go(button.dataset.to));
+
+  function act(id, label, action, className = "main") {
+    if (!changed(id, label)) return;
+    const run = async () => { await action(); refresh(); };
+    $(id).querySelector(".do").replaceChildren(action ? make("button", label, className, run) : label);
+  }
+  function model(id, state) {
+    const row = $(id), text = row.querySelector("p");
+    let bar = row.querySelector("progress");
+    text.className = state.error && !state.running ? "error" : "";
+    if (state.running) {
+      text.textContent = state.done >= state.size ? "Checking the file" : `${size(state.done)} of ${size(state.size)}`;
+      if (!bar) row.append(bar = make("progress"));
+      bar.max = state.size;
+      bar.value = state.done;
+      return act(id, "Downloading");
+    }
+    bar?.remove();
+    text.textContent = state.error ? `Stopped: ${state.error}.` : about[id];
+    const download = () => invoke("download", { name: id });
+    if (!state.installed) act(id, state.error ? "Try again" : `Download ${size(state.size)}`, download, id === "speech" ? "main" : "plain");
+    else if (id === "cleanup") act(id, "Remove", () => invoke("remove", { name: id }), "plain");
+    else act(id, "Installed");
+  }
+  function last(text) {
+    if (!changed("last", text)) return;
+    $("last").hidden = !text;
+    $("last").querySelector("p").replaceChildren(...text.split(/([\p{L}\p{N}'’-]+)/u).map((part, n) => {
+      if (n % 2 === 0) return part;
+      const word = make("button", part, "word", () => { go("words"); $("heard").value = part; $("word").value = ""; });
+      word.title = "Fix this word";
+      return word;
+    }));
+  }
+  async function refresh() {
+    const state = await invoke("setup_state");
+    model("speech", state.speech);
+    model("cleanup", state.cleanup);
+    $("access").hidden = !state.mac;
+    act("access", state.allowed ? "Allowed" : "Allow", state.allowed ? null : () => invoke("allow"));
+    const ready = state.speech.installed && state.allowed;
+    if (changed("ready", [ready, state.notice].join())) {
+      document.querySelectorAll(".hotkey").forEach(place => place.textContent = state.hotkey);
+      $("symbol").textContent = state.mac ? "⌥" : "";
+      $("keyname").textContent = state.mac ? "option" : "Ctrl";
+      $("sub").textContent = state.notice ?? "Let go and the text lands wherever your cursor is.";
+      $("try").placeholder = ready ? `Try it here: hold ${state.hotkey}, say something, then let go.` : "Finish the setup first, then try it here.";
+      $("state").textContent = ready ? "Ready" : "Setup is not finished";
+      if (first && !ready) go("setup");
+      else if (first) $("try").focus();
+      else if (ready && !$("setup").hidden) go("dictate");
+      first = false;
+    }
+    last(state.last);
+  }
+  $("copy").onclick = async () => {
+    await invoke("copy", { text: drawn.last });
+    $("copy").textContent = "Copied";
+    setTimeout(() => $("copy").textContent = "Copy", 1500);
+  };
+
+  const key = word => word.trim().toLowerCase();
+  function list() {
+    $("empty").hidden = entries.length > 0;
+    $("list").replaceChildren(...entries.map(entry => {
+      const row = make("li"), slot = make("div", "", "do");
+      const remove = make("button", "Remove", "text", () => save(entries.filter(other => other !== entry)));
+      remove.setAttribute("aria-label", `Remove ${entry.word}`);
+      slot.append(remove);
+      row.append(make("h2", entry.word), slot);
+      if (entry.heard.length) row.append(make("p", `Replaces ${entry.heard.map(heard => `“${heard}”`).join(", ")}`));
+      return row;
+    }));
+  }
+  async function save(next) {
+    try {
+      entries = await invoke("save_words", { entries: next });
+      $("trouble").textContent = "";
+      list();
+      return true;
+    } catch (error) {
+      $("trouble").textContent = `Could not save the dictionary: ${error}`;
+      return false;
+    }
+  }
+  document.querySelector("form").onsubmit = async event => {
+    event.preventDefault();
+    const word = $("word").value.trim();
+    if (!word) return;
+    const heard = $("heard").value.split(",").map(text => text.trim()).filter(text => text && text !== word);
+    const old = entries.find(entry => key(entry.word) === key(word));
+    const all = [...(old?.heard ?? []), ...heard];
+    const unique = all.filter((text, n) => all.findIndex(other => key(other) === key(text)) === n);
+    if (await save([{ word, heard: unique }, ...entries.filter(entry => entry !== old)])) {
+      event.target.reset();
+      $("word").focus();
+    }
+  };
+
+  invoke("words").then(found => { entries = found; list(); });
+  refresh();
+  setInterval(refresh, 400);
+</script>
+</html>

@@ -1,7 +1,5 @@
 use std::cell::Cell;
 use std::ffi::c_void;
-use std::path::Path;
-use std::process::Command;
 use std::time::Duration;
 
 use anyhow::{Result, anyhow};
@@ -18,11 +16,12 @@ use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
 use objc2::rc::{Retained, autoreleasepool};
 use objc2::runtime::ProtocolObject;
 use objc2_app_kit::{
-    NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting, NSWorkspace,
+    NSPasteboard, NSPasteboardItem, NSPasteboardTypeString, NSPasteboardWriting, NSScreen,
+    NSWindow, NSWindowCollectionBehavior, NSWorkspace,
 };
-use objc2_foundation::{NSArray, NSString};
+use objc2_foundation::{MainThreadMarker, NSArray, NSString};
 
-use super::Key;
+use super::{Key, Notch};
 
 pub const HOTKEY: &str = "Option";
 
@@ -47,10 +46,6 @@ pub fn has_permission(ask: bool) -> bool {
 
 pub fn notice() -> Option<&'static str> {
     None
-}
-
-pub fn open_text(path: &Path) {
-    let _ = Command::new("open").arg("-t").arg(path).spawn();
 }
 
 /// Watches both Option keys. Blocks the calling thread.
@@ -124,6 +119,37 @@ impl Hold {
     fn interrupted(&mut self) -> Option<Key> {
         self.0.take().map(|_| Key::Cancelled)
     }
+}
+
+/// Measures the main screen. Call it on the main thread.
+pub fn notch() -> Notch {
+    let screen = MainThreadMarker::new().and_then(|main| NSScreen::screens(main).firstObject());
+    let Some(screen) = screen else { return Notch { width: 0.0, height: 24.0 } };
+    let (frame, visible) = (screen.frame(), screen.visibleFrame());
+    let menu_bar = frame.size.height - visible.size.height - (visible.origin.y - frame.origin.y);
+    let height = screen.safeAreaInsets().top.max(menu_bar).max(24.0);
+    let (left, right) = (screen.auxiliaryTopLeftArea(), screen.auxiliaryTopRightArea());
+    let width = match screen.safeAreaInsets().top > 0.0 {
+        true => (frame.size.width - left.size.width - right.size.width).max(0.0),
+        false => 0.0,
+    };
+    Notch { width, height }
+}
+
+/// Lifts a window above the menu bar, on every desktop and over full-screen apps.
+///
+/// # Safety
+/// `window` must point to a live `NSWindow`, and this must run on the main thread.
+pub unsafe fn float_over_menu_bar(window: *mut c_void) {
+    const ABOVE_THE_MENU_BAR: isize = 26;
+    let window = unsafe { &*(window as *const NSWindow) };
+    window.setLevel(ABOVE_THE_MENU_BAR);
+    window.setCollectionBehavior(
+        NSWindowCollectionBehavior::CanJoinAllSpaces
+            | NSWindowCollectionBehavior::Stationary
+            | NSWindowCollectionBehavior::FullScreenAuxiliary
+            | NSWindowCollectionBehavior::IgnoresCycle,
+    );
 }
 
 pub fn active_app() -> Option<String> {

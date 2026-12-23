@@ -7,6 +7,7 @@ use anyhow::{Result, ensure};
 
 use crate::audio::{self, Recorder, SAMPLE_RATE};
 use crate::cleanup::Cleaner;
+use crate::dictionary;
 use crate::models::{CLEANUP, SPEECH};
 use crate::platform::{self, Key};
 use crate::stt::SpeechToText;
@@ -152,56 +153,26 @@ fn dictate(
     }
 
     loaded.load(folder)?;
-    let dictionary = &read_dictionary(folder);
+    let entries = &dictionary::read(folder);
+    let words = &dictionary::words(entries);
     let start = Instant::now();
-    let raw = loaded.stt.as_mut().unwrap().transcribe(clip, dictionary)?;
-    let raw = fix_spellings(&raw, dictionary);
+    let raw = loaded.stt.as_mut().unwrap().transcribe(clip, words)?;
+    let raw = dictionary::apply(&raw, entries);
     let heard = start.elapsed();
     if raw.is_empty() {
         return Ok(None);
     }
     let text = match &mut loaded.cleaner {
-        Some(cleaner) => cleaner.clean_or_raw(&raw, dictionary),
+        Some(cleaner) => cleaner.clean_or_raw(&raw, words),
         None => raw,
     };
     let cleaned = start.elapsed() - heard;
-    let text = fix_spellings(&text, dictionary);
+    let text = dictionary::apply(&text, entries);
     let app = platform::active_app().unwrap_or_default();
     let text = fit_app(text, &app);
     platform::paste(&text)?;
     eprintln!("speech {heard:.0?}, cleanup {cleaned:.0?}, {} words", text.split(' ').count());
     Ok(Some(text))
-}
-
-/// Swaps words that sound like a dictionary entry for that entry: "Jithub" becomes "GitHub".
-fn fix_spellings(text: &str, dictionary: &[String]) -> String {
-    text.split_inclusive(|c: char| !c.is_alphanumeric())
-        .map(|part| {
-            let word = part.trim_end_matches(|c: char| !c.is_alphanumeric());
-            let sound = sound_of(word);
-            match dictionary.iter().find(|entry| !word.is_empty() && sound_of(entry) == sound) {
-                Some(entry) => format!("{entry}{}", &part[word.len()..]),
-                None => part.to_string(),
-            }
-        })
-        .collect()
-}
-
-fn sound_of(word: &str) -> String {
-    let word = word.to_lowercase().replace("ph", "f").replace("ee", "i").replace("ck", "k");
-    let mut sound = String::new();
-    for letter in word.chars() {
-        let letter = match letter {
-            'y' => 'i',
-            'c' | 'q' => 'k',
-            'g' => 'j',
-            other => other,
-        };
-        if !sound.ends_with(letter) {
-            sound.push(letter);
-        }
-    }
-    sound
 }
 
 fn fit_app(text: String, app: &str) -> String {
@@ -210,22 +181,6 @@ fn fit_app(text: String, app: &str) -> String {
         return text.trim_end_matches('.').to_string();
     }
     text
-}
-
-pub fn dictionary_path(folder: &Path) -> PathBuf {
-    folder.join("dictionary.txt")
-}
-
-fn read_dictionary(folder: &Path) -> Vec<String> {
-    parse_dictionary(&std::fs::read_to_string(dictionary_path(folder)).unwrap_or_default())
-}
-
-fn parse_dictionary(text: &str) -> Vec<String> {
-    text.lines()
-        .map(str::trim)
-        .filter(|line| !line.is_empty() && !line.starts_with('#'))
-        .map(String::from)
-        .collect()
 }
 
 #[cfg(test)]
@@ -238,19 +193,5 @@ mod tests {
         assert_eq!(fit_app("Sounds good.".into(), "Mail"), "Sounds good.");
         assert_eq!(fit_app("Yes. See you.".into(), "Slack"), "Yes. See you.");
         assert_eq!(fit_app("Are you in?".into(), "Slack"), "Are you in?");
-    }
-
-    #[test]
-    fn dictionary_fixes_sound_alikes() {
-        let words = ["tazyy".to_string(), "GitHub".to_string(), "Priya".to_string()];
-        let fix = |text| fix_spellings(text, &words);
-        assert_eq!(fix("Push Tazzi to Jithub, then ask Preeya."), "Push tazyy to GitHub, then ask Priya.");
-        assert_eq!(fix("Githubs stay. The price is 5."), "Githubs stay. The price is 5.");
-        assert_eq!(fix_spellings("Nothing changes.", &[]), "Nothing changes.");
-    }
-
-    #[test]
-    fn dictionary_skips_comments_and_blanks() {
-        assert_eq!(parse_dictionary("# names\n\n Priya \nTauri"), ["Priya", "Tauri"]);
     }
 }

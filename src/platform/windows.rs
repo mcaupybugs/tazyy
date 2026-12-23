@@ -1,6 +1,5 @@
 use std::cell::{Cell, RefCell};
 use std::path::Path;
-use std::process::Command;
 
 use anyhow::{Result, ensure};
 use windows_sys::Win32::Foundation::{CloseHandle, LPARAM, LRESULT, WPARAM};
@@ -19,7 +18,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use super::Key;
 use super::shared::{Hold, paste_with};
 
-pub use super::shared::copy;
+pub use super::shared::{copy, notch};
 
 pub const HOTKEY: &str = "right Ctrl";
 
@@ -89,10 +88,6 @@ pub fn paste(text: &str) -> Result<()> {
     paste_with(text, || {
         send(&[(VK_LCONTROL, true), (VK_V, true), (VK_V, false), (VK_LCONTROL, false)])
     })
-}
-
-pub fn open_text(path: &Path) {
-    let _ = Command::new("notepad").arg(path).spawn();
 }
 
 fn send(keys: &[(u16, bool)]) -> Result<()> {

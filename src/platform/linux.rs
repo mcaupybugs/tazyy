@@ -1,5 +1,3 @@
-use std::path::Path;
-use std::process::Command;
 
 use anyhow::{Context, Result, anyhow};
 use x11rb::connection::Connection;
@@ -14,7 +12,7 @@ use x11rb::rust_connection::RustConnection;
 use super::Key;
 use super::shared::{Hold, paste_with};
 
-pub use super::shared::copy;
+pub use super::shared::{copy, notch};
 
 pub const HOTKEY: &str = "right Ctrl";
 
@@ -93,10 +91,6 @@ pub fn paste(text: &str) -> Result<()> {
         }
         Ok(())
     })
-}
-
-pub fn open_text(path: &Path) {
-    let _ = Command::new("xdg-open").arg(path).spawn();
 }
 
 fn connect() -> Result<(RustConnection, Window)> {

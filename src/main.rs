@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -10,12 +10,12 @@ use tauri::tray::TrayIconBuilder;
 use tauri::{
     AppHandle, LogicalPosition, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder,
 };
+use tazyy::dictionary::{self, Entry};
 use tazyy::engine::{self, Status};
 use tazyy::models::{CLEANUP, Model, SPEECH};
 use tazyy::platform;
 
-const WIDTH: f64 = 420.0;
-const HEIGHT: f64 = 80.0;
+const PILL: (f64, f64) = (560.0, 120.0);
 
 struct Last(Mutex<String>);
 
@@ -34,6 +34,7 @@ struct Download {
 
 #[derive(Serialize)]
 struct SetupState {
+    last: String,
     mac: bool,
     hotkey: &'static str,
     notice: Option<&'static str>,
@@ -72,8 +73,9 @@ impl Setup {
 }
 
 #[tauri::command]
-fn setup_state(setup: State<Setup>) -> SetupState {
+fn setup_state(setup: State<Setup>, last: State<Last>) -> SetupState {
     SetupState {
+        last: last.0.lock().unwrap().clone(),
         mac: cfg!(target_os = "macos"),
         hotkey: platform::HOTKEY,
         notice: platform::notice(),
@@ -109,6 +111,27 @@ fn remove(name: String, setup: State<Setup>) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn words(setup: State<Setup>) -> Vec<Entry> {
+    dictionary::read(&setup.folder)
+}
+
+#[tauri::command]
+fn save_words(entries: Vec<Entry>, setup: State<Setup>) -> Result<Vec<Entry>, String> {
+    dictionary::write(&setup.folder, &entries).map_err(|err| err.to_string())?;
+    Ok(dictionary::read(&setup.folder))
+}
+
+#[tauri::command]
+fn copy(text: String) -> Result<(), String> {
+    platform::copy(&text).map_err(|err| err.to_string())
+}
+
+#[tauri::command]
+fn drag(window: tauri::WebviewWindow) {
+    let _ = window.start_dragging();
+}
+
+#[tauri::command]
 fn allow() {
     platform::has_permission(true);
 }
@@ -116,7 +139,9 @@ fn allow() {
 fn main() {
     tauri::Builder::default()
         .manage(Last(Mutex::default()))
-        .invoke_handler(tauri::generate_handler![setup_state, download, remove, allow])
+        .invoke_handler(tauri::generate_handler![
+            setup_state, download, remove, allow, words, save_words, copy, drag
+        ])
         .setup(|app| {
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
@@ -124,15 +149,20 @@ fn main() {
                 Some(folder) => folder.into(),
                 None => app.path().app_data_dir()?,
             };
-            create_dictionary(&folder)?;
+            std::fs::create_dir_all(&folder)?;
             app.manage(Setup {
                 folder: folder.clone(),
                 speech: Arc::default(),
                 cleanup: Arc::default(),
             });
 
+            let notch = platform::notch();
             let pill = WebviewWindowBuilder::new(app, "pill", WebviewUrl::default())
-                .inner_size(WIDTH, HEIGHT)
+                .initialization_script(format!(
+                    "window.notch = {{ width: {}, height: {} }}",
+                    notch.width, notch.height
+                ))
+                .inner_size(PILL.0, PILL.1)
                 .decorations(false)
                 .transparent(true)
                 .shadow(false)
@@ -144,24 +174,26 @@ fn main() {
                 .focusable(false)
                 .build()?;
             pill.set_ignore_cursor_events(true)?;
+            #[cfg(target_os = "macos")]
+            // SAFETY: the window was just built, and setup runs on the main thread.
+            unsafe {
+                platform::float_over_menu_bar(pill.ns_window()?)
+            };
             if let Some(monitor) = pill.primary_monitor()? {
-                let area = monitor.size().to_logical::<f64>(monitor.scale_factor());
-                pill.set_position(LogicalPosition::new(
-                    (area.width - WIDTH) / 2.0,
-                    area.height - HEIGHT - 90.0,
-                ))?;
+                let scale = monitor.scale_factor();
+                let (area, origin) =
+                    (monitor.size().to_logical::<f64>(scale), monitor.position().to_logical::<f64>(scale));
+                pill.set_position(LogicalPosition::new(origin.x + (area.width - PILL.0) / 2.0, origin.y))?;
             }
 
             let hint = format!("Hold {} to dictate", platform::HOTKEY);
             let hint = MenuItem::with_id(app, "hint", hint, false, None::<&str>)?;
             let copy = MenuItem::with_id(app, "copy", "Copy last dictation", true, None::<&str>)?;
-            let words = MenuItem::with_id(app, "words", "Edit dictionary", true, None::<&str>)?;
-            let setup = MenuItem::with_id(app, "setup", "Setup", true, None::<&str>)?;
+            let setup = MenuItem::with_id(app, "setup", "Open tazyy", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit tazyy", true, None::<&str>)?;
-            let dictionary = engine::dictionary_path(&folder);
             TrayIconBuilder::new()
                 .icon_templated(app.default_window_icon().unwrap().clone())
-                .menu(&Menu::with_items(app, &[&hint, &copy, &words, &setup, &quit])?)
+                .menu(&Menu::with_items(app, &[&hint, &setup, &copy, &quit])?)
                 .on_menu_event(move |app, event| match event.id().as_ref() {
                     "copy" => {
                         let last = app.state::<Last>().0.lock().unwrap().clone();
@@ -169,8 +201,7 @@ fn main() {
                             let _ = platform::copy(&last);
                         }
                     }
-                    "words" => platform::open_text(&dictionary),
-                    "setup" => open_setup(app),
+                    "setup" => open_window(app),
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -180,7 +211,7 @@ fn main() {
                 || !platform::has_permission(false)
                 || platform::notice().is_some()
             {
-                open_setup(app.handle());
+                open_window(app.handle());
             }
             let handle = app.handle().clone();
             engine::start(folder, move |status| show(&handle, status));
@@ -188,7 +219,9 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("could not start tazyy")
-        .run(|_, event| match event {
+        .run(|app, event| match event {
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { .. } => open_window(app),
             RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
             // llama.cpp aborts if the process exits normally while its model is still loaded.
             RunEvent::Exit => unsafe { _exit(0) },
@@ -200,30 +233,24 @@ unsafe extern "C" {
     fn _exit(code: i32) -> !;
 }
 
-fn open_setup(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("setup") {
+fn open_window(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
         let _ = window.set_focus();
         return;
     }
-    let window = WebviewWindowBuilder::new(app, "setup", WebviewUrl::App("setup.html".into()))
+    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("app.html".into()))
         .title("tazyy")
-        .inner_size(460.0, 440.0)
-        .resizable(false)
-        .center()
-        .build();
-    match window {
+        .inner_size(800.0, 560.0)
+        .min_inner_size(720.0, 520.0)
+        .theme(Some(tauri::Theme::Light))
+        .center();
+    // The page draws up to the top edge, under the window buttons.
+    #[cfg(target_os = "macos")]
+    let window = window.title_bar_style(tauri::TitleBarStyle::Overlay).hidden_title(true);
+    match window.build() {
         Ok(window) => drop(window.set_focus()),
-        Err(err) => eprintln!("could not open the setup window: {err}"),
+        Err(err) => eprintln!("could not open the window: {err}"),
     }
-}
-
-fn create_dictionary(folder: &Path) -> std::io::Result<()> {
-    std::fs::create_dir_all(folder)?;
-    let path = engine::dictionary_path(folder);
-    if !path.exists() {
-        std::fs::write(path, "# Names and words tazyy should know, one per line.\n")?;
-    }
-    Ok(())
 }
 
 fn show(app: &AppHandle, status: Status) {

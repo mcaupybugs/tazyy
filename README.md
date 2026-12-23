@@ -4,7 +4,11 @@
 
 Hold a key, talk, let go. Clean text appears wherever your cursor is.
 
-<img src="docs/pill.png" width="420" alt="The small white tazyy pill with moving sound bars, shown while you speak">
+Website: [mcaupybugs.github.io/tazyy](https://mcaupybugs.github.io/tazyy/)
+
+<img src="docs/pill.png" width="560" alt="A small black tab at the top of the screen with a microphone and moving sound bars, shown while you speak">
+
+The voice icon sits at the top of the screen while you talk. On a MacBook it grows out of the notch.
 
 | You say | tazyy types |
 |---|---|
@@ -29,9 +33,9 @@ curl -fsSL https://raw.githubusercontent.com/mcaupybugs/tazyy/main/install.sh | 
 irm https://raw.githubusercontent.com/mcaupybugs/tazyy/main/install.ps1 | iex
 ```
 
-Then tazyy opens a small setup window where you download the models.
+Then tazyy opens and you download the models from its Setup page.
 
-<img src="docs/setup.png" width="460" alt="The setup window: speech model installed, cleanup model downloading, Accessibility allowed">
+<img src="docs/setup.png" width="640" alt="The Setup page: speech model installed, cleanup model downloading, Accessibility allowed">
 
 | | Hold to talk | Needs |
 |---|---|---|
@@ -51,9 +55,9 @@ On a Mac, you still allow two things yourself: **Accessibility** (to notice the 
 
 | Say | What happens |
 |---|---|
-| "5, no wait, 6" · "to Karan, no sorry, to Meena" · "Monday, I mean Tuesday" | Keeps the new version |
-| "scratch that" · "cut that sentence" · "remove the last line" | Drops the last sentence |
-| "let me start over" · "delete everything" | Drops everything so far |
+| "5, no wait, 6" or "to Karan, no sorry, to Meena" | Keeps the new version |
+| "scratch that", "cut that sentence" or "remove the last line" | Drops the last sentence |
+| "let me start over" or "delete everything" | Drops everything so far |
 | "instead of this, let's write …" | Keeps only what follows |
 
 Ordinary sentences are left alone: "Can you delete that file?" stays as it is.
@@ -73,9 +77,15 @@ On an M2 Mac, a short sentence takes roughly half a second after you let go. The
 
 Your voice and text never leave your computer. tazyy goes online only to download the models. It keeps your most recent recording as `last.wav` in its data folder and overwrites it each time.
 
-## Names and jargon
+## Dictionary
 
-Choose **Edit dictionary** from the tazyy icon and add names, one per line. "Jithub" becomes "GitHub" if GitHub is in the list.
+Add names and words that tazyy should spell your way. A word that sounds the same is corrected on its own: "Jithub" becomes "GitHub" once GitHub is in the list.
+
+If tazyy keeps mishearing a word, add what it writes instead. Teach it that "towery" means Tauri, or "cloud code" means Claude Code. You can also click a wrong word in your last dictation to correct it.
+
+<img src="docs/dictionary.png" width="640" alt="The Dictionary page with four words, two of them with the spellings they replace">
+
+The list is a plain text file, `dictionary.txt`, in tazyy's data folder.
 
 ## Uninstall
 

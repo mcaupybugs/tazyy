@@ -4,29 +4,57 @@
 <title>tazyy</title>
 <style>
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
-  body { display: grid; place-items: center; font: 13px -apple-system, system-ui, sans-serif; color: #1c1c1e; }
-  #pill { display: flex; align-items: center; justify-content: center; gap: 3px; box-sizing: border-box; min-width: 72px; max-width: 400px; height: 32px; padding: 0 16px; background: #fff; border: 1px solid #d9d9de; border-radius: 16px; opacity: 0; transition: opacity .12s; }
-  #pill.on { opacity: 1; }
-  #text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  i { display: none; width: 3px; height: 4px; border-radius: 2px; background: #1c1c1e; transition: height .06s linear; }
-  .listening i, .working i { display: block; }
-  .working i { background: #a0a0a8; animation: wait .9s ease-in-out infinite; animation-delay: calc(var(--n) * .1s); }
-  @keyframes wait { 50% { transform: scaleY(2.4); } }
-  @media (prefers-reduced-motion: reduce) { .working i { animation: none; } }
+  body { font: 500 13px/1.35 -apple-system, "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; color: #fff; }
+  /* A tab that hangs from the top edge. On a MacBook it grows out of the notch. */
+  #tab { --wing: 46px; position: absolute; top: 0; left: 50%; width: calc(var(--gap) + 2 * var(--wing)); height: var(--bar); translate: -50% 0; background: #000; border-radius: 0 0 13px 13px; visibility: hidden; transition: width .22s cubic-bezier(.2, .8, .2, 1), height .22s cubic-bezier(.2, .8, .2, 1), translate .18s ease-out, visibility 0s .22s; }
+  #tab::before, #tab::after { content: ""; position: absolute; top: 0; width: 8px; height: 8px; }
+  #tab::before { right: 100%; background: radial-gradient(circle at 0 100%, transparent 7.5px, #000 8px); }
+  #tab::after { left: 100%; background: radial-gradient(circle at 100% 100%, transparent 7.5px, #000 8px); }
+  #tab.on { visibility: visible; transition-delay: 0s; }
+  .notched #tab:not(.on) { width: var(--gap); }
+  .plain #tab:not(.on) { translate: -50% -110%; }
+  .side { position: absolute; top: 0; width: var(--wing); height: var(--bar); display: flex; align-items: center; justify-content: center; }
+  #mic { left: 0; }
+  #bars { right: 0; gap: 2.5px; }
+  .plain #mic { left: 4px; }
+  .plain #bars { right: 4px; }
+  svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; }
+  i { width: 2.5px; height: 3px; border-radius: 2px; background: #fff; transition: height .06s linear; }
+  .working i { opacity: .45; animation: wait .9s ease-in-out infinite; animation-delay: calc(var(--n) * .1s); }
+  .working svg { opacity: .45; }
+  @keyframes wait { 40% { height: 11px; opacity: 1; } }
+  #text { position: absolute; top: var(--bar); left: 18px; right: 18px; margin: 0; text-align: center; opacity: 0; }
+  #tab.alert { width: max(calc(var(--gap) + 2 * var(--wing)), 380px); height: calc(var(--bar) + 46px); border-radius: 0 0 18px 18px; }
+  .alert #text { opacity: 1; transition: opacity .15s .12s; }
+  .alert i { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    #tab, #text { transition: none; }
+    .working i { animation: none; height: 8px; }
+  }
 </style>
-<div id="pill" role="status"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span id="text"></span></div>
+<div id="tab" role="status">
+  <span class="side" id="mic"><svg viewBox="0 0 16 16"><rect x="5.6" y="1.4" width="4.8" height="8" rx="2.4"/><path d="M3 7.6a5 5 0 0 0 10 0M8 12.6v2"/></svg></span>
+  <span class="side" id="bars"><i></i><i></i><i></i><i></i><i></i></span>
+  <p id="text"></p>
+</div>
 <script>
-  const pill = document.getElementById("pill"), text = document.getElementById("text");
-  const bars = [...pill.querySelectorAll("i")], shape = [.4, .65, .85, 1, .85, .65, .4];
+  const notch = window.notch ?? { width: 0, height: 32 };
+  const root = document.documentElement, tab = document.getElementById("tab"), text = document.getElementById("text");
+  root.classList.add(notch.width ? "notched" : "plain");
+  root.style.setProperty("--gap", (notch.width || 24) + "px");
+  root.style.setProperty("--bar", notch.height + "px");
+  const bars = [...tab.querySelectorAll("i")], shape = [.5, .8, 1, .8, .5];
   bars.forEach((bar, n) => bar.style.setProperty("--n", n));
   let hide;
   window.show = (state, message, level) => {
     clearTimeout(hide);
-    pill.className = state === "ready" ? "" : "on " + state;
-    if (state !== "ready") text.textContent = message;
+    tab.className = state === "ready" ? "" : "on " + state;
+    if (state === "alert") {
+      text.textContent = message;
+      hide = setTimeout(() => tab.className = "", 5000);
+    }
     const size = Math.min(1, Math.sqrt(level * 6));
-    bars.forEach((bar, n) => bar.style.height = 4 + 16 * size * shape[n] * (.75 + Math.random() * .25) + "px");
-    if (state === "alert") hide = setTimeout(() => pill.className = "", 5000);
+    bars.forEach((bar, n) => bar.style.height = state === "listening" ? 3 + 14 * size * shape[n] * (.7 + Math.random() * .3) + "px" : "");
   };
 </script>
 </html>
