@@ -9,7 +9,12 @@ mkdir -p dist
 
 case "$(uname -s)" in
   Darwin)
-    npx --yes @tauri-apps/cli@2 build --bundles app
+    if [ "$(uname -m)" = arm64 ]; then
+      libraries='"frameworks/libtranscribe.0.6.dylib","frameworks/libggml.1.dylib","frameworks/libggml-base.1.dylib","frameworks/libggml-cpu.1.dylib","frameworks/libggml-metal.1.dylib"'
+      npx --yes @tauri-apps/cli@2 build --bundles app --config "{\"bundle\":{\"macOS\":{\"frameworks\":[$libraries]}}}"
+    else
+      GGML_METAL=OFF npx --yes @tauri-apps/cli@2 build --bundles app
+    fi
     arch="$(uname -m | sed 's/x86_64/x64/')"
     tar -czf "dist/tazyy-macos-$arch.tar.gz" -C target/release/bundle/macos tazyy.app
     ;;

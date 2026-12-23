@@ -3,13 +3,14 @@ use std::{env, fs};
 
 /// The speech library ships as separate files, because it and llama.cpp each contain
 /// their own version of ggml and would clash inside one binary.
-const MAC_LIBRARIES: [&str; 5] = [
+const MAC_LIBRARIES: [&str; 4] = [
     "libtranscribe.0.6.dylib",
     "libggml.1.dylib",
     "libggml-base.1.dylib",
     "libggml-cpu.1.dylib",
-    "libggml-metal.1.dylib",
 ];
+/// Apple Silicon only.
+const METAL_LIBRARY: &str = "libggml-metal.1.dylib";
 
 fn main() {
     let system = env::var("CARGO_CFG_TARGET_OS").unwrap();
@@ -22,6 +23,9 @@ fn main() {
         "macos" => {
             for library in MAC_LIBRARIES {
                 fs::copy(libraries.join(library), frameworks.join(library)).unwrap();
+            }
+            if env::var("CARGO_CFG_TARGET_ARCH").unwrap() == "aarch64" {
+                fs::copy(libraries.join(METAL_LIBRARY), frameworks.join(METAL_LIBRARY)).unwrap();
             }
             println!("cargo:rustc-link-arg-bin=tazyy=-Wl,-rpath,@executable_path/../Frameworks");
         }

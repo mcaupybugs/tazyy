@@ -58,8 +58,11 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -yq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libasound2-dev librsvg2-dev \
             xvfb openbox xdotool zenity pulseaudio pulseaudio-utils libasound2-plugins espeak-ng dbus-x11
+      - name: No Metal on Intel Macs
+        if: matrix.name == 'macos-x64'
+        run: echo "GGML_METAL=OFF" >> "$GITHUB_ENV"
       - name: Portable processor settings
-        if: runner.os != 'macOS'
+        if: matrix.name != 'macos-arm64'
         run: echo "TRANSCRIBE_CMAKE_ARGS=-DGGML_NATIVE=OFF -DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON" >> "$GITHUB_ENV"
       - name: Windows libraries
         if: runner.os == 'Windows'

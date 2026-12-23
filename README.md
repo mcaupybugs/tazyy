@@ -71,7 +71,7 @@ It isn't perfect. Two corrections in one sentence are often kept as you said the
 | **Speech:** NVIDIA Parakeet Unified 0.6B | 477 MB | Turns your voice into text. Required. |
 | **Cleanup:** Qwen3.5 2B | 1.3 GB | Removes fillers, fixes punctuation and corrections. Optional. |
 
-On an M2 Mac, a short sentence takes roughly half a second after you let go. The app uses about 155 MB of memory with the speech model alone and about 400 MB with both, plus up to 1.3 GB of file cache for the cleanup model. On Windows and Linux both models run on the processor, so the cleanup step is slower. Leave it out if it feels slow.
+On an M2 Mac, a short sentence takes roughly half a second after you let go. The app uses about 155 MB of memory with the speech model alone and about 400 MB with both, plus up to 1.3 GB of file cache for the cleanup model. On Windows, Linux and Intel Macs both models run on the processor, so the cleanup step is slower. Leave it out if it feels slow.
 
 ## Privacy
 

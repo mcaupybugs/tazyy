@@ -17,7 +17,7 @@ const QUIETEST: f32 = 0.01;
 // Long enough to tell a hold from a shortcut like Option+arrow.
 const HOLD: Duration = Duration::from_millis(150);
 // Without a GPU, loading the cleanup model again takes much longer.
-const UNLOAD_AFTER: Duration = Duration::from_secs(if cfg!(target_os = "macos") { 5 } else { 60 } * 60);
+const UNLOAD_AFTER: Duration = Duration::from_secs(if cfg!(all(target_os = "macos", target_arch = "aarch64")) { 5 } else { 60 } * 60);
 const CHAT_APPS: [&str; 6] = ["Slack", "WhatsApp", "Messages", "Discord", "Telegram", "Signal"];
 
 #[derive(Debug, Clone, PartialEq)]

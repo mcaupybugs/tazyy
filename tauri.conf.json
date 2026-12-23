@@ -33,8 +33,7 @@
         "frameworks/libtranscribe.0.6.dylib",
         "frameworks/libggml.1.dylib",
         "frameworks/libggml-base.1.dylib",
-        "frameworks/libggml-cpu.1.dylib",
-        "frameworks/libggml-metal.1.dylib"
+        "frameworks/libggml-cpu.1.dylib"
       ],
       "entitlements": "Entitlements.plist"
     }

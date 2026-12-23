@@ -34,7 +34,7 @@ One Rust and Tauri app. Everything runs on your own computer.
 
 `src/engine.rs` runs three, so a slow model never blocks a key press: hotkey, recorder, models.
 
-Both models load at launch and unload when idle (5 minutes on a Mac, an hour elsewhere, where loading is slower). Pressing the key loads them again.
+Both models load at launch and unload when idle (5 minutes on Apple Silicon, an hour elsewhere, where loading is slower). Pressing the key loads them again.
 
 ## Why both code and a model?
 
@@ -57,7 +57,7 @@ The cleanup instructions are processed once at load and reused for every sentenc
 
 | | Hotkey | Paste | Models run on |
 |---|---|---|---|
-| macOS | Event tap | Cmd+V | GPU (Metal) |
+| macOS | Event tap | Cmd+V | GPU (Metal) on Apple Silicon, processor on Intel |
 | Windows | Low-level keyboard hook | Ctrl+V | Processor |
 | Linux (X11) | XInput 2 raw events | Ctrl+V through XTest | Processor |
 
