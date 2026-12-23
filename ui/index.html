@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>tazyy</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body { display: grid; place-items: center; font: 13px -apple-system, system-ui, sans-serif; color: #1c1c1e; }
+  #pill { display: flex; align-items: center; justify-content: center; gap: 3px; box-sizing: border-box; min-width: 72px; max-width: 400px; height: 32px; padding: 0 16px; background: #fff; border: 1px solid #d9d9de; border-radius: 16px; opacity: 0; transition: opacity .12s; }
+  #pill.on { opacity: 1; }
+  #text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  i { display: none; width: 3px; height: 4px; border-radius: 2px; background: #1c1c1e; transition: height .06s linear; }
+  .listening i, .working i { display: block; }
+  .working i { background: #a0a0a8; animation: wait .9s ease-in-out infinite; animation-delay: calc(var(--n) * .1s); }
+  @keyframes wait { 50% { transform: scaleY(2.4); } }
+  @media (prefers-reduced-motion: reduce) { .working i { animation: none; } }
+</style>
+<div id="pill" role="status"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span id="text"></span></div>
+<script>
+  const pill = document.getElementById("pill"), text = document.getElementById("text");
+  const bars = [...pill.querySelectorAll("i")], shape = [.4, .65, .85, 1, .85, .65, .4];
+  bars.forEach((bar, n) => bar.style.setProperty("--n", n));
+  let hide;
+  window.show = (state, message, level) => {
+    clearTimeout(hide);
+    pill.className = state === "ready" ? "" : "on " + state;
+    if (state !== "ready") text.textContent = message;
+    const size = Math.min(1, Math.sqrt(level * 6));
+    bars.forEach((bar, n) => bar.style.height = 4 + 16 * size * shape[n] * (.75 + Math.random() * .25) + "px");
+    if (state === "alert") hide = setTimeout(() => pill.className = "", 5000);
+  };
+</script>
+</html>

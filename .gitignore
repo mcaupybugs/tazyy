@@ -1,0 +1,12 @@
+/target
+/dist
+/frameworks
+/data
+/env.sh
+/gen
+/tests/clips
+.DS_Store
+._*
+.env
+*.bin
+*.gguf

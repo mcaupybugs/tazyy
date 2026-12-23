@@ -1,0 +1,40 @@
+[package]
+name = "tazyy"
+version = "0.1.0"
+edition = "2024"
+description = "Offline voice typing that writes what you meant"
+repository = "https://github.com/mcaupybugs/tazyy"
+default-run = "tazyy"
+
+[dependencies]
+anyhow = "1.0.105"
+cpal = "0.18.2"
+hound = "3.5.1"
+llama-cpp-2 = { version = "0.1.161", default-features = false }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+tauri = { version = "2.13.1", features = ["tray-icon", "macos-private-api"] }
+transcribe-cpp = { version = "0.6.0", default-features = false, features = ["shared"] }
+ureq = "3.6.0"
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+llama-cpp-2 = { version = "0.1.161", default-features = false, features = ["metal"] }
+transcribe-cpp = { version = "0.6.0", default-features = false, features = ["metal", "shared"] }
+core-foundation = "0.10.1"
+core-graphics = "0.25.0"
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", features = ["NSPasteboard", "NSPasteboardItem", "NSWorkspace", "NSRunningApplication"] }
+objc2-foundation = "0.3.2"
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+arboard = "3"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = { version = "0.13", features = ["xinput", "xtest"] }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>tazyy listens while you hold the dictation key and turns your speech into text on this Mac.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>tazyy loads its speech and cleanup models from your external disk.</string>
+  <key>LSUIElement</key>
+  <true/>
+</dict>
+</plist>

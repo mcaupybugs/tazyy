@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "tazyy",
+  "version": "0.1.0",
+  "identifier": "com.mcaupybugs.tazyy",
+  "build": {
+    "frontendDist": "ui"
+  },
+  "app": {
+    "windows": [],
+    "macOSPrivateApi": true,
+    "security": {
+      "csp": "default-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+    },
+    "withGlobalTauri": true
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "signingIdentity": "-",
+      "minimumSystemVersion": "13.0",
+      "frameworks": [
+        "frameworks/libtranscribe.0.6.dylib",
+        "frameworks/libggml.1.dylib",
+        "frameworks/libggml-base.1.dylib",
+        "frameworks/libggml-cpu.1.dylib",
+        "frameworks/libggml-metal.1.dylib"
+      ],
+      "entitlements": "Entitlements.plist"
+    }
+  }
+}

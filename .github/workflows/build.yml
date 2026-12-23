@@ -1,0 +1,120 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SPEECH: https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf/resolve/843b1b175ace04f5a89d379c79e2518c0d065b25/parakeet-unified-en-0.6b-Q4_K_M.gguf
+  CLEANUP: https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: macos-arm64, os: macos-15 }
+          - { name: macos-x64, os: macos-15-intel, flags: -C target-cpu=x86-64-v3 }
+          - { name: linux-x64, os: ubuntu-22.04, flags: -C target-cpu=x86-64-v3 }
+          - { name: windows-x64, os: windows-2022, flags: -C target-cpu=x86-64-v3 }
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      RUSTFLAGS: ${{ matrix.flags }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.name }}
+      - name: Models
+        id: models
+        uses: actions/cache@v4
+        with:
+          path: data/models
+          key: models-1
+          enableCrossOsArchive: true
+      - name: Download models
+        if: steps.models.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p data/models && cd data/models
+          curl -fsSL --retry 3 -O "$SPEECH"
+          curl -fsSL --retry 3 -O "$CLEANUP"
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libasound2-dev librsvg2-dev \
+            xvfb openbox xdotool zenity pulseaudio pulseaudio-utils libasound2-plugins espeak-ng dbus-x11
+      - name: Portable processor settings
+        if: runner.os != 'macOS'
+        run: echo "TRANSCRIBE_CMAKE_ARGS=-DGGML_NATIVE=OFF -DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON" >> "$GITHUB_ENV"
+      - name: Windows libraries
+        if: runner.os == 'Windows'
+        run: echo "$(cygpath -w "$PWD/frameworks")" >> "$GITHUB_PATH"
+
+      - name: Unit tests
+        run: cargo test --release
+      - name: Package
+        run: ./package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*
+
+      - name: Make a test recording
+        run: |
+          mkdir -p tests/clips
+          text="Send the parcel to the office tomorrow morning."
+          case "$RUNNER_OS" in
+            macOS) say -o tests/clips/smoke.wav --data-format=LEI16@16000 "$text" ;;
+            Linux) espeak-ng -s 140 -w tests/clips/smoke.wav "$text" ;;
+            Windows) powershell -Command "Add-Type -AssemblyName System.Speech; \$v = New-Object System.Speech.Synthesis.SpeechSynthesizer; \$v.SetOutputToWaveFile('$(cygpath -w "$PWD/tests/clips/smoke.wav")'); \$v.Speak('$text'); \$v.Dispose()" ;;
+          esac
+      - name: Speech and cleanup models
+        run: |
+          cargo build --release --example bench
+          ./target/release/examples/bench data/models/parakeet*.gguf smoke | tee speech.txt
+          grep -qi tomorrow speech.txt
+          ./target/release/examples/bench data/models/Qwen*.gguf runon | tee cleanup.txt
+          test "$(grep -c '^ok' cleanup.txt)" -ge 8
+
+      - name: Dictate into another app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          tar -xzf dist/tazyy-linux-x64.tar.gz -C "$RUNNER_TEMP"
+          dbus-run-session xvfb-run -a -s "-screen 0 1280x800x24" scripts/e2e-linux.sh "$RUNNER_TEMP/tazyy/tazyy" "$PWD/data"
+      - name: Hotkey, paste and launch (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: scripts/e2e-windows.ps1
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: |
+          cd dist
+          sha256sum tazyy-* > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "tazyy $GITHUB_REF_NAME" --generate-notes ./*
+        env:
+          GH_TOKEN: ${{ github.token }}
