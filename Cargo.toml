@@ -3,6 +3,7 @@ name = "tazyy"
 version = "0.1.0"
 edition = "2024"
 description = "Offline voice typing that writes what you meant"
+license = "MIT"
 repository = "https://github.com/mcaupybugs/tazyy"
 default-run = "tazyy"
 

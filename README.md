@@ -118,3 +118,7 @@ cargo run --release --example bench -- path/to/Qwen3.5-2B-Q4_K_M.gguf runon
 ## Built on
 
 [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) and the Parakeet model files from the makers of [Handy](https://github.com/cjpais/Handy), [llama.cpp](https://github.com/ggml-org/llama.cpp), [Tauri](https://tauri.app), NVIDIA Parakeet and Qwen.
+
+## Licence
+
+[MIT](LICENSE). The two models are separate downloads with their own licences.
